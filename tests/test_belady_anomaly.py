@@ -104,6 +104,15 @@ class TestBeladyAnomaly(unittest.TestCase):
             self.assertTrue(out_png.is_file())
             self.assertGreater(out_png.stat().st_size, 0)
 
+    def test_non_belady_workloads_no_anomaly(self) -> None:
+        """Verify sample_basic.json and sample_tlb_locality.json do not trigger Belady's anomaly."""
+        for filename in ("sample_basic.json", "sample_tlb_locality.json"):
+            cfg = load_simulation_config(DATA_DIR / filename)
+            refs = extract_reference_string(cfg.virtual_addresses, cfg.page_size)
+            result = analyze_belady_anomaly(refs, cfg.frame_range)
+            self.assertFalse(result.belady_detected, msg=f"Unexpected anomaly in {filename}")
+            self.assertEqual(result.anomaly_details, [])
+
 
 if __name__ == "__main__":
     unittest.main()
