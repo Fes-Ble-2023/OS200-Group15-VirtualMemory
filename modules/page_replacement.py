@@ -22,7 +22,7 @@ Step = namedtuple("Step", "page frames fault evicted")
 
 def _validate_frames(n_frames: int) -> None:
     """Ensure the physical frame count is positive."""
-    if n_frames <= 0:
+    if isinstance(n_frames, bool) or not isinstance(n_frames, int) or n_frames <= 0:
         raise ValueError(f"n_frames must be > 0, got {n_frames}")
 
 

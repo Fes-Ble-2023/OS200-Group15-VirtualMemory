@@ -37,8 +37,11 @@ class TestPageReplacement(unittest.TestCase):
         self.assertEqual(fifo(BELADY, 4)[1], 10)  # more frames, more faults
 
     def test_invalid_frame_count_raises(self) -> None:
-        with self.assertRaises(ValueError):
-            fifo(REFS, 0)
+        for algorithm in (fifo, lru, optimal, clock):
+            for invalid_count in (0, -1, 1.5, True):
+                with self.subTest(algorithm=algorithm.__name__, n_frames=invalid_count):
+                    with self.assertRaises(ValueError):
+                        algorithm(REFS, invalid_count)
 
     def test_evaluate_all_shared_contract(self) -> None:
         results = evaluate_all(REFS, 3)
