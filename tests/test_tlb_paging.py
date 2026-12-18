@@ -102,5 +102,22 @@ class TestTLBPaging(unittest.TestCase):
         self.assertEqual(last_step.event, "PAGE FAULT (Unmapped)")
 
 
+    def test_hex_locality_workload_and_input_validation(self) -> None:
+        """Hex workload parses 0x addresses accurately and rejects invalid inputs."""
+        from modules.input_loader import parse_virtual_address
+
+        cfg = load_simulation_config(DATA_DIR / "sample_tlb_locality.json")
+        result = run_tlb_paging(cfg)
+
+        self.assertEqual(result.tlb_hits, 6)
+        self.assertEqual(result.tlb_misses, 8)
+        self.assertEqual(result.page_faults, 0)
+        self.assertEqual(result.reference_string, [1, 1, 2, 1, 2, 3, 1, 2, 3, 4, 6, 1, 2, 3])
+        with self.assertRaises(ValueError):
+            parse_virtual_address(-1)
+        with self.assertRaises(ValueError):
+            parse_virtual_address(True)
+
+
 if __name__ == "__main__":
     unittest.main()
