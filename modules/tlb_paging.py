@@ -2,7 +2,7 @@
 Module 1: Paging Address Translation with a Configurable TLB.
 
 Owner: Charles Pappoe (225IT02000213)
-GitHub: 69deep
+GitHub: bechamcharles0-blip
 Email: charlesadotey.pappoe@st.vvu.edu.gh
 """
 
