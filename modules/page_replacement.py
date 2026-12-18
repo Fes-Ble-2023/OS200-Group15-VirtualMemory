@@ -10,7 +10,7 @@ count, and returns a list of Step records plus the total fault count.
 Frames are fixed slots, so the frame table looks like the ones drawn in class.
 """
 
-from collections import namedtuple
+from collections import defaultdict, deque, namedtuple
 from typing import Dict, List
 
 from modules.models import ReplacementResult, ReplacementStep
@@ -81,20 +81,26 @@ def optimal(refs: List[int], n_frames: int):
     _validate_frames(n_frames)
     frames = [None] * n_frames
     steps, faults = [], 0
-    for t, page in enumerate(refs):
+    future_positions = defaultdict(deque)
+    for position, page in enumerate(refs):
+        future_positions[page].append(position)
+
+    for page in refs:
+        future_positions[page].popleft()
         fault, evicted = False, None
         if page not in frames:
             fault = True
             faults += 1
             slot = _first_empty(frames)
             if slot is None:   # evict the page used farthest in the future
-                future = refs[t + 1:]
-
-                def next_use(i: int) -> int:
-                    p = frames[i]
-                    return future.index(p) if p in future else len(refs) + 1
-
-                slot = max(range(n_frames), key=next_use)
+                slot = max(
+                    range(n_frames),
+                    key=lambda i: (
+                        future_positions[frames[i]][0]
+                        if future_positions[frames[i]]
+                        else len(refs)
+                    ),
+                )
                 evicted = frames[slot]
             frames[slot] = page
         steps.append(Step(page, list(frames), fault, evicted))

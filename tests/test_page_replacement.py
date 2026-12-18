@@ -29,6 +29,11 @@ class TestPageReplacement(unittest.TestCase):
     def test_optimal(self) -> None:
         self.assertEqual(optimal(REFS, 3)[1], 9)
 
+    def test_optimal_evicts_page_with_no_future_use(self) -> None:
+        steps, faults = optimal([1, 2, 3, 4], 3)
+        self.assertEqual(faults, 4)
+        self.assertEqual(steps[-1].evicted, 1)
+
     def test_clock(self) -> None:
         self.assertEqual(clock(REFS, 3)[1], 14)
 
