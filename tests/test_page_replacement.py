@@ -23,6 +23,14 @@ class TestPageReplacement(unittest.TestCase):
     def test_fifo(self) -> None:
         self.assertEqual(fifo(REFS, 3)[1], 15)
 
+    def test_fifo_preserves_arrival_order_when_evicting(self) -> None:
+        steps, faults = fifo([1, 2, 1, 3, 4, 2], 2)
+        self.assertEqual(faults, 5)
+        self.assertEqual(
+            [step.evicted for step in steps],
+            [None, None, None, 1, 2, 3],
+        )
+
     def test_lru(self) -> None:
         self.assertEqual(lru(REFS, 3)[1], 12)
 

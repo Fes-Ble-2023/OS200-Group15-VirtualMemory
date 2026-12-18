@@ -38,19 +38,25 @@ def fifo(refs: List[int], n_frames: int):
     """First-In, First-Out page replacement."""
     _validate_frames(n_frames)
     frames = [None] * n_frames
+    resident_pages = set()
+    next_empty = 0
     next_victim = 0            # slots are replaced in round-robin = arrival order
     steps, faults = [], 0
     for page in refs:
         fault, evicted = False, None
-        if page not in frames:
+        if page not in resident_pages:
             fault = True
             faults += 1
-            slot = _first_empty(frames)
-            if slot is None:
+            if next_empty < n_frames:
+                slot = next_empty
+                next_empty += 1
+            else:
                 slot = next_victim
                 evicted = frames[slot]
+                resident_pages.remove(evicted)
                 next_victim = (next_victim + 1) % n_frames
             frames[slot] = page
+            resident_pages.add(page)
         steps.append(Step(page, list(frames), fault, evicted))
     return steps, faults
 
