@@ -10,7 +10,7 @@ count, and returns a list of Step records plus the total fault count.
 Frames are fixed slots, so the frame table looks like the ones drawn in class.
 """
 
-from collections import defaultdict, deque, namedtuple
+from collections import OrderedDict, defaultdict, deque, namedtuple
 from typing import Dict, List
 
 from modules.models import ReplacementResult, ReplacementStep
@@ -59,19 +59,23 @@ def lru(refs: List[int], n_frames: int):
     """Least Recently Used page replacement."""
     _validate_frames(n_frames)
     frames = [None] * n_frames
-    last_used: Dict[int, int] = {}  # page -> time of most recent use
+    page_to_slot: Dict[int, int] = {}
+    usage_order = OrderedDict()
     steps, faults = [], 0
-    for t, page in enumerate(refs):
+    for page in refs:
         fault, evicted = False, None
-        if page not in frames:
+        if page in page_to_slot:
+            usage_order.move_to_end(page)
+        else:
             fault = True
             faults += 1
             slot = _first_empty(frames)
-            if slot is None:   # evict the least recently used page
-                slot = min(range(n_frames), key=lambda i: last_used[frames[i]])
-                evicted = frames[slot]
+            if slot is None:
+                evicted, _ = usage_order.popitem(last=False)
+                slot = page_to_slot.pop(evicted)
             frames[slot] = page
-        last_used[page] = t
+            page_to_slot[page] = slot
+            usage_order[page] = None
         steps.append(Step(page, list(frames), fault, evicted))
     return steps, faults
 

@@ -26,6 +26,11 @@ class TestPageReplacement(unittest.TestCase):
     def test_lru(self) -> None:
         self.assertEqual(lru(REFS, 3)[1], 12)
 
+    def test_lru_evicts_least_recently_used_page(self) -> None:
+        steps, faults = lru([1, 2, 1, 3, 4], 3)
+        self.assertEqual(faults, 4)
+        self.assertEqual(steps[-1].evicted, 2)
+
     def test_optimal(self) -> None:
         self.assertEqual(optimal(REFS, 3)[1], 9)
 
