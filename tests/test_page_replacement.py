@@ -42,6 +42,14 @@ class TestPageReplacement(unittest.TestCase):
     def test_clock(self) -> None:
         self.assertEqual(clock(REFS, 3)[1], 14)
 
+    def test_clock_updates_page_slots_after_eviction(self) -> None:
+        steps, faults = clock([1, 2, 1, 3, 2, 4, 1], 2)
+        self.assertEqual(faults, 5)
+        self.assertEqual(
+            [step.evicted for step in steps],
+            [None, None, None, 1, None, 2, 3],
+        )
+
     def test_fifo_belady_anomaly(self) -> None:
         self.assertEqual(fifo(BELADY, 3)[1], 9)
         self.assertEqual(fifo(BELADY, 4)[1], 10)  # more frames, more faults

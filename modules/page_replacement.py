@@ -116,13 +116,14 @@ def clock(refs: List[int], n_frames: int):
     and move on, ref bit 0 -> evict."""
     _validate_frames(n_frames)
     frames = [None] * n_frames
+    page_to_slot: Dict[int, int] = {}
     ref_bit = [0] * n_frames
     hand = 0
     steps, faults = [], 0
     for page in refs:
         fault, evicted = False, None
-        if page in frames:
-            ref_bit[frames.index(page)] = 1      # hit: set reference bit
+        if page in page_to_slot:
+            ref_bit[page_to_slot[page]] = 1      # hit: set reference bit
         else:
             fault = True
             faults += 1
@@ -133,8 +134,10 @@ def clock(refs: List[int], n_frames: int):
                     hand = (hand + 1) % n_frames
                 slot = hand
                 evicted = frames[slot]
+                del page_to_slot[evicted]
                 hand = (hand + 1) % n_frames
             frames[slot] = page
+            page_to_slot[page] = slot
             ref_bit[slot] = 1
         steps.append(Step(page, list(frames), fault, evicted))
     return steps, faults
