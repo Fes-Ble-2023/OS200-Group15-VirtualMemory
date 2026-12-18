@@ -52,3 +52,70 @@ def _parse_page_table(raw_table: Dict[str, Any]) -> Dict[int, int]:
         parsed[vpn] = pfn
     return parsed
 
+
+def load_simulation_config(file_path: Union[str, Path]) -> SimulationConfig:
+    """Load and validate a simulation workload from a JSON file."""
+    path = Path(file_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Input file not found: {path}")
+
+    with path.open("r", encoding="utf-8") as handle:
+        data = json.load(handle)
+
+    required_fields = [
+        "name",
+        "page_size",
+        "tlb_size",
+        "num_frames",
+        "frame_range",
+        "virtual_addresses",
+    ]
+    missing = [field for field in required_fields if field not in data]
+    if missing:
+        raise ValueError(f"Missing required field(s) in {path.name}: {', '.join(missing)}")
+
+    page_size = int(data["page_size"])
+    tlb_size = int(data["tlb_size"])
+    num_frames = int(data["num_frames"])
+    if page_size <= 0:
+        raise ValueError(f"page_size must be > 0, got {page_size}")
+    if tlb_size < 0:
+        raise ValueError(f"tlb_size must be >= 0, got {tlb_size}")
+    if num_frames <= 0:
+        raise ValueError(f"num_frames must be > 0, got {num_frames}")
+
+    raw_addresses = data["virtual_addresses"]
+    if not isinstance(raw_addresses, list) or not raw_addresses:
+        raise ValueError("'virtual_addresses' must be a non-empty list.")
+    virtual_addresses = [parse_virtual_address(val) for val in raw_addresses]
+
+    frame_range = [int(f) for f in data["frame_range"]]
+    if not frame_range or any(f <= 0 for f in frame_range):
+        raise ValueError("'frame_range' must be a non-empty list of positive integers.")
+
+    tlb_policy = str(data.get("tlb_policy", "LRU")).upper()
+    if tlb_policy not in VALID_TLB_POLICIES:
+        raise ValueError(f"tlb_policy must be one of {sorted(VALID_TLB_POLICIES)}, got {tlb_policy!r}")
+
+    page_table = _parse_page_table(data.get("page_table", {}))
+
+    return SimulationConfig(
+        name=str(data["name"]),
+        description=str(data.get("description", "")),
+        page_size=page_size,
+        tlb_size=tlb_size,
+        num_frames=num_frames,
+        frame_range=frame_range,
+        virtual_addresses=virtual_addresses,
+        page_table=page_table,
+        tlb_policy=tlb_policy,
+        tlb_hit_time_ns=float(data.get("tlb_hit_time_ns", 1.0)),
+        mem_access_time_ns=float(data.get("mem_access_time_ns", 100.0)),
+    )
+
+
+def extract_reference_string(virtual_addresses: List[int], page_size: int) -> List[int]:
+    """Derive page reference string from virtual addresses and page size."""
+    if page_size <= 0:
+        raise ValueError(f"page_size must be > 0, got {page_size}")
+    return [addr // page_size for addr in virtual_addresses]
