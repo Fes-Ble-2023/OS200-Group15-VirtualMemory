@@ -14,7 +14,8 @@ A modular Python simulator demonstrating Virtual Memory concepts end-to-end:
 
 | Module | Topic | Owner | Index Number | GitHub Username |
 |---|---|---|---|---|
-| **Module 1** | Paging Address Translation + TLB & Input Loader | Charles Pappoe | `225IT02000213` | `69deep` |
+| **Module 1** | Paging Address Translation + TLB & Input Loader | Charles Pappoe | `225IT02000213` | `bechamcharles0-blip
+` |
 | **Module 2** | Page Replacement (`FIFO`, `LRU`, `Optimal`, `Clock`) | Sean Obiri-Yeboah | `224DCS0201254` | `seanobiriyeboah460-dotcom` |
 | **Module 3** | Belady's Anomaly, Faults vs. Frames, Visuals & Integration | Festus Ayiku Blemano | `224IT01001212` | `Fes-Ble-2023` |
 
