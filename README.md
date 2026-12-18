@@ -1,4 +1,4 @@
-# OS200-GroupCaFeS-VirtualMemory
+# OS200-Group15-VirtualMemory
 
 **Valley View University — Operating Systems (Fall 2026)**  
 **Option 3: Virtual Memory Simulator**
