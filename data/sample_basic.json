@@ -1,0 +1,30 @@
+{
+  "name": "Basic Classroom Paging Trace",
+  "description": "Simple workload demonstrating TLB misses, hits, and 4 replacement algorithms.",
+  "page_size": 1024,
+  "tlb_size": 2,
+  "num_frames": 3,
+  "frame_range": [1, 2, 3, 4],
+  "tlb_policy": "LRU",
+  "tlb_hit_time_ns": 1.0,
+  "mem_access_time_ns": 100.0,
+  "page_table": {
+    "0": 5,
+    "1": 2,
+    "2": 7,
+    "3": 1,
+    "4": 9
+  },
+  "virtual_addresses": [
+    0,
+    1024,
+    2048,
+    3072,
+    100,
+    1100,
+    4096,
+    2100,
+    500,
+    1200
+  ]
+}

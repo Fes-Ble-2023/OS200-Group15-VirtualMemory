@@ -1,0 +1,20 @@
+OS200-GroupCaFeS-VirtualMemory — Group Members
+===============================================
+
+Module 1 — Paging Address Translation with a TLB
+  Full Name       : Charles Pappoe
+  Index Number    : 225IT02000213
+  GitHub Username : bechamcharles0-blip
+  Student Email   : charlesadotey.pappoe@st.vvu.edu.gh
+
+Module 2 — Page Replacement Algorithms (FIFO, LRU, Optimal, Clock)
+  Full Name       : Sean Obiri-Yeboah
+  Index Number    : 224DCS0201254
+  GitHub Username : seanobiriyeboah460-dotcom
+  Student Email   : sean.obiri-yeboah@st.vvu.edu.gh
+
+Module 3 — Belady's Anomaly and Faults vs Frames
+  Full Name       : Festus Ayiku Blemano
+  Index Number    : 224IT01001212
+  GitHub Username : Fes-Ble-2023
+  Student Email   : festus.ablemano@st.vvu.edu.gh 
