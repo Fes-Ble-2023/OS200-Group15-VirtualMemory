@@ -74,6 +74,33 @@ class TestTLBPaging(unittest.TestCase):
         self.assertEqual(result.tlb_misses, 6)
         self.assertFalse(result.steps[4].tlb_hit)  # Step 5 misses under FIFO
 
+    def test_zero_tlb_size_edge_case(self) -> None:
+        """With tlb_size=0, every lookup misses the TLB and falls back to the page table."""
+        sim = TLBPagingSimulator(
+            page_size=1024,
+            tlb_size=0,
+            page_table={0: 3, 1: 4},
+        )
+        result = sim.run([0, 100, 1024, 1500])
+        self.assertEqual(result.tlb_hits, 0)
+        self.assertEqual(result.tlb_misses, 4)
+        self.assertEqual(result.page_faults, 0)
+        self.assertTrue(all(s.tlb_snapshot == [] for s in result.steps))
+        self.assertEqual([s.physical_address for s in result.steps], [3072, 3172, 4096, 4572])
+
+    def test_edge_belady_workload_unmapped_page_and_boundary_offset(self) -> None:
+        """Edge workload tests unmapped VPN 5 (2 faults) and max offset 1023 at VA 6143."""
+        cfg = load_simulation_config(DATA_DIR / "edge_belady_anomaly.json")
+        result = run_tlb_paging(cfg)
+
+        self.assertEqual(result.reference_string, [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5])
+        self.assertEqual(result.page_faults, 2)
+        last_step = result.steps[-1]
+        self.assertEqual(last_step.page_number, 5)
+        self.assertEqual(last_step.offset, 1023)
+        self.assertIsNone(last_step.physical_address)
+        self.assertEqual(last_step.event, "PAGE FAULT (Unmapped)")
+
 
 if __name__ == "__main__":
     unittest.main()
