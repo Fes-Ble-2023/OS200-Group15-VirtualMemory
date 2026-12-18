@@ -90,6 +90,7 @@ def optimal(refs: List[int], n_frames: int):
     """Belady's Optimal (MIN) page replacement."""
     _validate_frames(n_frames)
     frames = [None] * n_frames
+    resident_pages = set()
     steps, faults = [], 0
     future_positions = defaultdict(deque)
     for position, page in enumerate(refs):
@@ -98,7 +99,7 @@ def optimal(refs: List[int], n_frames: int):
     for page in refs:
         future_positions[page].popleft()
         fault, evicted = False, None
-        if page not in frames:
+        if page not in resident_pages:
             fault = True
             faults += 1
             slot = _first_empty(frames)
@@ -112,7 +113,9 @@ def optimal(refs: List[int], n_frames: int):
                     ),
                 )
                 evicted = frames[slot]
+                resident_pages.remove(evicted)
             frames[slot] = page
+            resident_pages.add(page)
         steps.append(Step(page, list(frames), fault, evicted))
     return steps, faults
 

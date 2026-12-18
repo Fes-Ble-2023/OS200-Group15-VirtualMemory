@@ -47,6 +47,11 @@ class TestPageReplacement(unittest.TestCase):
         self.assertEqual(faults, 4)
         self.assertEqual(steps[-1].evicted, 1)
 
+    def test_optimal_marks_resident_references_as_hits(self) -> None:
+        steps, faults = optimal([1, 2, 3, 1, 4], 3)
+        self.assertEqual(faults, 4)
+        self.assertFalse(steps[3].fault)
+
     def test_clock(self) -> None:
         self.assertEqual(clock(REFS, 3)[1], 14)
 
