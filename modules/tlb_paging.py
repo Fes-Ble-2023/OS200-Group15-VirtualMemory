@@ -185,3 +185,41 @@ def run_tlb_paging(config: SimulationConfig) -> TranslationResult:
     )
     return simulator.run(config.virtual_addresses)
 
+
+def format_translation_table(result: TranslationResult) -> str:
+    """Format Module 1 step-by-step address translation output as a readable table."""
+    header = (
+        f"{'Step':<5} {'Virt Addr':<11} {'VPN':<5} {'Offset':<7} "
+        f"{'Event':<27} {'PFN':<5} {'Phys Addr':<11} {'TLB State (VPN->PFN)'}"
+    )
+    separator = "-" * len(header)
+    lines = [header, separator]
+
+    for s in result.steps:
+        pfn_str = str(s.frame_number) if s.frame_number is not None else "-"
+        pa_str = str(s.physical_address) if s.physical_address is not None else "FAULT"
+        tlb_str = "[" + ", ".join(f"{v}->{f}" for v, f in s.tlb_snapshot) + "]"
+        lines.append(
+            f"{s.step:<5} {s.virtual_address:<11} {s.page_number:<5} {s.offset:<7} "
+            f"{s.event:<27} {pfn_str:<5} {pa_str:<11} {tlb_str}"
+        )
+
+    lines.append(separator)
+    lines.append(
+        f"Summary: Total={len(result.steps)} | TLB Hits={result.tlb_hits} | "
+        f"TLB Misses={result.tlb_misses} | Page Faults={result.page_faults} | "
+        f"Hit Ratio={result.tlb_hit_ratio:.2%} | EAT={result.effective_access_time_ns:.2f} ns"
+    )
+    lines.append(f"Extracted Reference String for Modules 2 & 3: {result.reference_string}")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    import sys
+    from modules.input_loader import load_simulation_config
+
+    sample_file = sys.argv[1] if len(sys.argv) > 1 else "data/sample_basic.json"
+    cfg = load_simulation_config(sample_file)
+    res = run_tlb_paging(cfg)
+    print(f"\n=== Module 1 Demo: {cfg.name} (TLB={cfg.tlb_size}, Policy={cfg.tlb_policy}, PageSize={cfg.page_size}) ===")
+    print(format_translation_table(res))
