@@ -10,7 +10,7 @@ count, and returns a list of Step records plus the total fault count.
 Frames are fixed slots, so the frame table looks like the ones drawn in class.
 """
 
-from collections import namedtuple
+from collections import OrderedDict, defaultdict, deque, namedtuple
 from typing import Dict, List
 
 from modules.models import ReplacementResult, ReplacementStep
@@ -22,7 +22,7 @@ Step = namedtuple("Step", "page frames fault evicted")
 
 def _validate_frames(n_frames: int) -> None:
     """Ensure the physical frame count is positive."""
-    if n_frames <= 0:
+    if isinstance(n_frames, bool) or not isinstance(n_frames, int) or n_frames <= 0:
         raise ValueError(f"n_frames must be > 0, got {n_frames}")
 
 
@@ -38,19 +38,25 @@ def fifo(refs: List[int], n_frames: int):
     """First-In, First-Out page replacement."""
     _validate_frames(n_frames)
     frames = [None] * n_frames
+    resident_pages = set()
+    next_empty = 0
     next_victim = 0            # slots are replaced in round-robin = arrival order
     steps, faults = [], 0
     for page in refs:
         fault, evicted = False, None
-        if page not in frames:
+        if page not in resident_pages:
             fault = True
             faults += 1
-            slot = _first_empty(frames)
-            if slot is None:
+            if next_empty < n_frames:
+                slot = next_empty
+                next_empty += 1
+            else:
                 slot = next_victim
                 evicted = frames[slot]
+                resident_pages.remove(evicted)
                 next_victim = (next_victim + 1) % n_frames
             frames[slot] = page
+            resident_pages.add(page)
         steps.append(Step(page, list(frames), fault, evicted))
     return steps, faults
 
@@ -59,19 +65,23 @@ def lru(refs: List[int], n_frames: int):
     """Least Recently Used page replacement."""
     _validate_frames(n_frames)
     frames = [None] * n_frames
-    last_used: Dict[int, int] = {}  # page -> time of most recent use
+    page_to_slot: Dict[int, int] = {}
+    usage_order = OrderedDict()
     steps, faults = [], 0
-    for t, page in enumerate(refs):
+    for page in refs:
         fault, evicted = False, None
-        if page not in frames:
+        if page in page_to_slot:
+            usage_order.move_to_end(page)
+        else:
             fault = True
             faults += 1
             slot = _first_empty(frames)
-            if slot is None:   # evict the least recently used page
-                slot = min(range(n_frames), key=lambda i: last_used[frames[i]])
-                evicted = frames[slot]
+            if slot is None:
+                evicted, _ = usage_order.popitem(last=False)
+                slot = page_to_slot.pop(evicted)
             frames[slot] = page
-        last_used[page] = t
+            page_to_slot[page] = slot
+            usage_order[page] = None
         steps.append(Step(page, list(frames), fault, evicted))
     return steps, faults
 
@@ -80,23 +90,32 @@ def optimal(refs: List[int], n_frames: int):
     """Belady's Optimal (MIN) page replacement."""
     _validate_frames(n_frames)
     frames = [None] * n_frames
+    resident_pages = set()
     steps, faults = [], 0
-    for t, page in enumerate(refs):
+    future_positions = defaultdict(deque)
+    for position, page in enumerate(refs):
+        future_positions[page].append(position)
+
+    for page in refs:
+        future_positions[page].popleft()
         fault, evicted = False, None
-        if page not in frames:
+        if page not in resident_pages:
             fault = True
             faults += 1
             slot = _first_empty(frames)
             if slot is None:   # evict the page used farthest in the future
-                future = refs[t + 1:]
-
-                def next_use(i: int) -> int:
-                    p = frames[i]
-                    return future.index(p) if p in future else len(refs) + 1
-
-                slot = max(range(n_frames), key=next_use)
+                slot = max(
+                    range(n_frames),
+                    key=lambda i: (
+                        future_positions[frames[i]][0]
+                        if future_positions[frames[i]]
+                        else len(refs)
+                    ),
+                )
                 evicted = frames[slot]
+                resident_pages.remove(evicted)
             frames[slot] = page
+            resident_pages.add(page)
         steps.append(Step(page, list(frames), fault, evicted))
     return steps, faults
 
@@ -106,13 +125,14 @@ def clock(refs: List[int], n_frames: int):
     and move on, ref bit 0 -> evict."""
     _validate_frames(n_frames)
     frames = [None] * n_frames
+    page_to_slot: Dict[int, int] = {}
     ref_bit = [0] * n_frames
     hand = 0
     steps, faults = [], 0
     for page in refs:
         fault, evicted = False, None
-        if page in frames:
-            ref_bit[frames.index(page)] = 1      # hit: set reference bit
+        if page in page_to_slot:
+            ref_bit[page_to_slot[page]] = 1      # hit: set reference bit
         else:
             fault = True
             faults += 1
@@ -123,8 +143,10 @@ def clock(refs: List[int], n_frames: int):
                     hand = (hand + 1) % n_frames
                 slot = hand
                 evicted = frames[slot]
+                del page_to_slot[evicted]
                 hand = (hand + 1) % n_frames
             frames[slot] = page
+            page_to_slot[page] = slot
             ref_bit[slot] = 1
         steps.append(Step(page, list(frames), fault, evicted))
     return steps, faults
