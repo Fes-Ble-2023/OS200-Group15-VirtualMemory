@@ -72,3 +72,59 @@ class TLBPagingSimulator:
             self._tlb.popitem(last=False)  # Evict LRU or oldest FIFO entry
         self._tlb[vpn] = pfn
 
+    def translate_address(self, step_num: int, virtual_address: int) -> TranslationStep:
+        """Translate a single virtual address and update TLB state."""
+        if virtual_address < 0:
+            raise ValueError(f"Virtual address cannot be negative: {virtual_address}")
+
+        vpn = virtual_address // self.page_size
+        offset = virtual_address % self.page_size
+
+        # 1. Check TLB first
+        if vpn in self._tlb:
+            pfn = self._tlb[vpn]
+            if self.tlb_policy == "LRU":
+                self._tlb.move_to_end(vpn)
+            physical_address = (pfn * self.page_size) + offset
+            return TranslationStep(
+                step=step_num,
+                virtual_address=virtual_address,
+                page_number=vpn,
+                offset=offset,
+                tlb_hit=True,
+                frame_number=pfn,
+                physical_address=physical_address,
+                tlb_snapshot=list(self._tlb.items()),
+                event="TLB HIT",
+            )
+
+        # 2. TLB miss -> fall back to page table
+        if vpn in self.page_table:
+            pfn = self.page_table[vpn]
+            self._insert_tlb(vpn, pfn)
+            physical_address = (pfn * self.page_size) + offset
+            return TranslationStep(
+                step=step_num,
+                virtual_address=virtual_address,
+                page_number=vpn,
+                offset=offset,
+                tlb_hit=False,
+                frame_number=pfn,
+                physical_address=physical_address,
+                tlb_snapshot=list(self._tlb.items()),
+                event="TLB MISS (Page Table Hit)",
+            )
+
+        # 3. Page fault (VPN not mapped in page table)
+        return TranslationStep(
+            step=step_num,
+            virtual_address=virtual_address,
+            page_number=vpn,
+            offset=offset,
+            tlb_hit=False,
+            frame_number=None,
+            physical_address=None,
+            tlb_snapshot=list(self._tlb.items()),
+            event="PAGE FAULT (Unmapped)",
+        )
+
