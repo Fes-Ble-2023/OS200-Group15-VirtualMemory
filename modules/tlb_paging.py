@@ -128,3 +128,60 @@ class TLBPagingSimulator:
             event="PAGE FAULT (Unmapped)",
         )
 
+    def run(self, virtual_addresses: List[int]) -> TranslationResult:
+        """
+        Translate all virtual addresses in sequence and compute summary metrics.
+
+        Effective Access Time (EAT):
+            EAT = h * (T_tlb + T_mem) + (1 - h) * (T_tlb + 2 * T_mem)
+        where h is the TLB hit ratio.
+        """
+        self.reset()
+        steps: List[TranslationStep] = []
+        reference_string: List[int] = []
+        tlb_hits = 0
+        tlb_misses = 0
+        page_faults = 0
+
+        for idx, va in enumerate(virtual_addresses, start=1):
+            step = self.translate_address(idx, va)
+            steps.append(step)
+            reference_string.append(step.page_number)
+
+            if step.tlb_hit:
+                tlb_hits += 1
+            else:
+                tlb_misses += 1
+                if step.frame_number is None:
+                    page_faults += 1
+
+        total = len(steps)
+        hit_ratio = (tlb_hits / total) if total > 0 else 0.0
+        eat = (
+            hit_ratio * (self.tlb_hit_time_ns + self.mem_access_time_ns)
+            + (1.0 - hit_ratio) * (self.tlb_hit_time_ns + 2.0 * self.mem_access_time_ns)
+        ) if total > 0 else 0.0
+
+        return TranslationResult(
+            steps=steps,
+            reference_string=reference_string,
+            tlb_hits=tlb_hits,
+            tlb_misses=tlb_misses,
+            page_faults=page_faults,
+            tlb_hit_ratio=hit_ratio,
+            effective_access_time_ns=eat,
+        )
+
+
+def run_tlb_paging(config: SimulationConfig) -> TranslationResult:
+    """Convenience entry point to run Module 1 directly from a SimulationConfig."""
+    simulator = TLBPagingSimulator(
+        page_size=config.page_size,
+        tlb_size=config.tlb_size,
+        page_table=config.page_table,
+        tlb_policy=config.tlb_policy,
+        tlb_hit_time_ns=config.tlb_hit_time_ns,
+        mem_access_time_ns=config.mem_access_time_ns,
+    )
+    return simulator.run(config.virtual_addresses)
+
