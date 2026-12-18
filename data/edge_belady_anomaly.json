@@ -1,0 +1,31 @@
+{
+  "name": "Belady Anomaly & Unmapped Page Edge Case",
+  "description": "Triggers Belady's anomaly in FIFO (3 vs 4 frames) and tests boundary offsets + unmapped VPN 5 in Module 1.",
+  "page_size": 1024,
+  "tlb_size": 3,
+  "num_frames": 3,
+  "frame_range": [1, 2, 3, 4, 5, 6],
+  "tlb_policy": "LRU",
+  "tlb_hit_time_ns": 1.0,
+  "mem_access_time_ns": 100.0,
+  "page_table": {
+    "1": 4,
+    "2": 7,
+    "3": 2,
+    "4": 8
+  },
+  "virtual_addresses": [
+    1024,
+    2176,
+    3328,
+    4160,
+    1536,
+    2080,
+    5136,
+    1032,
+    2144,
+    3472,
+    4296,
+    6143
+  ]
+}

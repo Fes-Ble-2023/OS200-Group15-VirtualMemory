@@ -1,0 +1,34 @@
+{
+  "name": "High Locality Hex Trace",
+  "description": "Mixed hex addresses looping over working-set pages to highlight TLB hit ratio.",
+  "page_size": 4096,
+  "tlb_size": 4,
+  "num_frames": 3,
+  "frame_range": [1, 2, 3, 4, 5],
+  "tlb_policy": "LRU",
+  "tlb_hit_time_ns": 1.0,
+  "mem_access_time_ns": 100.0,
+  "page_table": {
+    "1": 10,
+    "2": 12,
+    "3": 14,
+    "4": 18,
+    "6": 22
+  },
+  "virtual_addresses": [
+    "0x1010",
+    "0x1020",
+    "0x2004",
+    "0x10A0",
+    "0x2100",
+    "0x3050",
+    "0x10FF",
+    "0x2080",
+    "0x3090",
+    "0x4000",
+    "0x6012",
+    "0x1004",
+    "0x2008",
+    "0x3010"
+  ]
+}
